@@ -1004,12 +1004,21 @@ async function gh(path, opts = {}) {
   const headers = { 'Authorization': 'Bearer ' + lsGet(K_TOKEN), 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
   if (opts.body) headers['Content-Type'] = 'application/json';
   const r = await fetch('https://api.github.com' + path, Object.assign({}, opts, { headers }));
-  if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+  if (!r.ok) {
+    const e = new Error('HTTP ' + r.status); e.status = r.status;
+    e.scopes = r.headers.get('x-oauth-scopes') || '';
+    try { e.msg = (await r.json()).message || ''; } catch (err) { e.msg = ''; }
+    throw e;
+  }
   return r.json();
 }
 function ghErrMsg(e) {
   if (e && e.status === 401) return '權杖無效或已過期';
-  if (e && (e.status === 403 || e.status === 404)) return '權杖權限不足，請確認有勾選 gist';
+  if (e && e.status === 403 && /rate limit/i.test(e.msg || '')) return 'GitHub 請求太頻繁被暫時擋下，等一小時再試';
+  if (e && (e.status === 403 || e.status === 404)) {
+    // 把 GitHub 回的真正原因和權杖實際權限顯示出來，才知道是沒勾 gist、帳號不同還是其他問題
+    return `權杖權限不足（HTTP ${e.status}${e.msg ? '：' + e.msg : ''}${e.scopes ? '；權杖權限：' + e.scopes : '；權杖沒有任何權限'}）`;
+  }
   return '連線失敗，請檢查網路';
 }
 async function findCloudGist() {
@@ -1173,7 +1182,7 @@ function applyCloud(cloud, id) {
   refreshAll(); updateCloudUI(); showToast(`已從雲端還原 ${cloud.items.length} 筆`);
 }
 async function saveToken() {
-  const t = $('tokenInput').value.trim();
+  const t = $('tokenInput').value.replace(/\s+/g, '');
   if (!t) { showToast('請先貼上權杖'); return; }
   const old = lsGet(K_TOKEN);
   lsSet(K_TOKEN, t);
