@@ -230,7 +230,7 @@
 
   /* ================= 設定、診斷、捲動 ================= */
   test('設定頁：分組清單、沒有「進階」、診斷資訊展開', async () => {
-    toggleFilterDrawer(true); assert(!$('advBtn') && !$('advancedBox'), '不能有進階'); eq([...document.querySelectorAll('#filterDrawer .set-h')].map(e => e.textContent.trim()), ['顯示', '備份與資料', '封面與快取', '關於']);
+    toggleFilterDrawer(true); assert(!$('advBtn') && !$('advancedBox'), '不能有進階'); eq([...document.querySelectorAll('#filterDrawer .set-h')].map(e => e.textContent.trim()), ['備份與資料', '封面與快取', '關於']);
     $('diagDetails').open = true; await renderDiag(); assert(document.querySelectorAll('#diagRows .diag-row').length > 3, '診斷資訊要有內容'); toggleFilterDrawer(false); assert(!$('diagDetails').open, '關閉設定要收起');
   });
   test('設定：版面欄數、每頁數量、玻璃透明度', async () => {

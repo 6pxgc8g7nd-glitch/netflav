@@ -167,32 +167,6 @@ html[data-theme=light] #bootSplash{background:#fff}
   <div class="set-wrap">
     <button class="set-primary" onclick="toggleFilterDrawer(false); openDrawer();"><span style="font-size:22px;line-height:1">＋</span>新增影片</button>
 
-    <p class="set-h">顯示</p>
-    <div class="set-group">
-      <div class="set-item">
-        <p class="set-label">玻璃透明度</p>
-        <input type="range" id="glassRange" min="0" max="100" step="1" oninput="setGlass(this.value)">
-      </div>
-      <div class="set-item">
-        <p class="set-label">顯示佈局</p>
-        <div class="layout-grid">
-          <button id="layoutBtn1" onclick="updateLayout(1)" class="layout-option">1 欄</button>
-          <button id="layoutBtn2" onclick="updateLayout(2)" class="layout-option">2 欄</button>
-          <button id="layoutBtn3" onclick="updateLayout(3)" class="layout-option">3 欄</button>
-          <button id="layoutBtn4" onclick="updateLayout(4)" class="layout-option">4 欄</button>
-        </div>
-      </div>
-      <div class="set-item">
-        <p class="set-label">每頁顯示數量</p>
-        <div class="layout-grid">
-          <button id="sizeBtn6" onclick="updatePageSize(6)" class="layout-option">6 部</button>
-          <button id="sizeBtn12" onclick="updatePageSize(12)" class="layout-option">12 部</button>
-          <button id="sizeBtn24" onclick="updatePageSize(24)" class="layout-option">24 部</button>
-          <button id="sizeBtn48" onclick="updatePageSize(48)" class="layout-option">48 部</button>
-        </div>
-      </div>
-    </div>
-
     <p class="set-h">備份與資料</p>
     <div id="cloudBox" class="set-group hidden">
       <div class="set-item">
