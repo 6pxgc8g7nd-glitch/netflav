@@ -1226,8 +1226,10 @@ window.addEventListener('online', () => checkCloud(true));
 })();
 
 function refreshAndHome() {
-  // 點上方 Netflav 標誌 = 回到首頁：切回首頁籤、回第一頁最上方、清掉搜尋，並順便檢查雲端有沒有新同步
+  // 點上方 Netflav 標誌 = 回到首頁：切回首頁籤、回第一頁最上方、清掉搜尋和標籤篩選，並順便檢查雲端有沒有新同步
   const si = $('searchInput'); if (si) si.value = '';
+  const cs = $('clearSearchBtn'); if (cs) cs.style.display = 'none';
+  clearTags();
   currentPage = 1;
   toggleFilterDrawer(false);
   renderGallery();
