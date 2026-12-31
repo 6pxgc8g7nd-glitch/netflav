@@ -851,7 +851,8 @@ function applyImportMerge() {
   if (!importPending) return;
   const { av, plan } = importPending; importPending = null; closeImportSheet();
   if (!plan.add.length) return;
-  commitImport([...collections, ...plan.add], mergeAvatarSets(actorAvatars, av), `已合併匯入 ${plan.add.length} 筆（略過 ${plan.dup} 筆重複）`);
+  commitImport([...plan.add, ...collections], mergeAvatarSets(actorAvatars, av), // 合併匯入的新資料排最前面，和手動新增一致
+     `已合併匯入 ${plan.add.length} 筆（略過 ${plan.dup} 筆重複）`);
 }
 function applyImportOverwrite() {
   if (!importPending) return;
@@ -1024,12 +1025,14 @@ function mergeItems(local, cloudItems, base) {
       else stat.removed++;                                        // 雲端刪了、本機沒動：跟著刪
     } else out.push(l);                                           // 本機新增
   });
+  const added = [];
   cloudItems.forEach(c => {
     const id = String(c.id); if (L.has(id)) return;
-    if (inBase(id)) { if (mt(c) > base[id]) { out.push(c); stat.added++; } } // 本機刪了：除非雲端之後又改過它
-    else { out.push(c); stat.added++; }                                       // 雲端新增
+    if (inBase(id)) { if (mt(c) > base[id]) { added.push(c); stat.added++; } } // 本機刪了：除非雲端之後又改過它
+    else { added.push(c); stat.added++; }                                       // 雲端新增（另一台裝置加的）
   });
-  return { items: out, stat };
+  // 雲端同步進來的新資料排最前面（保持雲端那邊的順序，也就是新的在前），和手動新增一致
+  return { items: [...added, ...out], stat };
 }
 function mergeWithCloud(cloud) {
   const res = mergeItems(collections, cloud.items, loadBase());

@@ -102,14 +102,14 @@
     collections = [it('a', '本機1', 1, { code: 'AAA-1', url: 'https://x/1' }), it('b', '本機2', 1, { code: 'BBB-2' })]; actorAvatars = { '小明': { style: 1, aliases: ['A名'] } }; refreshAll();
     await imp({ version: 2, items: [{ id: 'a', name: '同id' }, { id: 'z1', name: '同番號', code: 'bbb-2' }, { id: 'z2', name: '同連結', url: 'https://x/1' }, { id: 'n1', name: '新一', code: 'CCC-3' }, { id: 'n2', name: '新二' }, { id: 'n3', name: '檔案內重複', code: 'ccc-3' }], avatars: { '小明': { img: 'https://c/a.png', style: 3, aliases: ['B名'] }, '小華': { style: 2 } } });
     assert(!$('importSheet').classList.contains('hidden'), '要跳出選擇'); assert($('importSummary').textContent.includes('新的 2 筆'), $('importSummary').textContent);
-    applyImportMerge(); eq(ids(), 'a,b,n1,n2'); eq(actorAvatars['小明'], { style: 1, aliases: ['A名', 'B名'], img: 'https://c/a.png' }); assert(actorAvatars['小華'], '新女優要加入');
+    applyImportMerge(); eq(ids(), 'n1,n2,a,b'); eq(actorAvatars['小明'], { style: 1, aliases: ['A名', 'B名'], img: 'https://c/a.png' }); assert(actorAvatars['小華'], '新女優要加入');
     doUndo(); eq(ids(), 'a,b'); eq(actorAvatars, { '小明': { style: 1, aliases: ['A名'] } });
   });
   test('匯入：全部重複時合併鈕停用；覆蓋要確認且可復原；舊格式陣列可用', async () => {
     collections = [it('a', 'A', 1, { code: 'AAA-1' })]; refreshAll();
     await imp({ items: [{ id: 'a', name: 'x' }, { id: 'q', name: 'y', code: 'aaa-1' }] }); assert($('importMergeBtn').disabled, '全部重複時要停用'); closeImportSheet(); importPending = null;
     await imp({ items: [{ id: 'n', name: '新' }] }); applyImportOverwrite(); assert(!$('confirmModal').classList.contains('hidden'), '覆蓋前要確認'); $('confirmOkBtn').click(); eq(ids(), 'n'); doUndo(); eq(ids(), 'a');
-    await imp([{ id: 'o1', name: '舊格式', code: 'OLD-1' }]); const av = JSON.stringify(actorAvatars); applyImportMerge(); eq(ids(), 'a,o1'); eq(JSON.stringify(actorAvatars), av, '舊格式不動頭像'); doUndo();
+    await imp([{ id: 'o1', name: '舊格式', code: 'OLD-1' }]); const av = JSON.stringify(actorAvatars); applyImportMerge(); eq(ids(), 'o1,a'); eq(JSON.stringify(actorAvatars), av, '舊格式不動頭像'); doUndo();
   });
   test('匯入：格式錯誤與空檔案要擋下', async () => {
     collections = [it('a', 'A')]; refreshAll();
@@ -139,14 +139,14 @@
   /* ================= 雲端同步與三方合併 ================= */
   test('三方合併：本機改刪新增 vs 雲端改新增', async () => {
     const r = mergeItems([it('a', 'a本機改', 100), it('c', 'c', 50), it('d', 'd', 120)], [it('a', 'a', 50), it('b', 'b', 50), it('c', 'c雲端改', 200), it('e', 'e', 130)], { a: 50, b: 50, c: 50 });
-    eq(r.items.map(i => i.id + ':' + i.name), ['a:a本機改', 'c:c雲端改', 'd:d', 'e:e']); eq(r.stat, { added: 1, updated: 1, removed: 0 });
+    eq(r.items.map(i => i.id + ':' + i.name), ['e:e', 'a:a本機改', 'c:c雲端改', 'd:d']); eq(r.stat, { added: 1, updated: 1, removed: 0 });
   });
   test('三方合併：刪除與修改誰贏、沒有基準只取聯集、只有 m 不同不算更新', async () => {
     eq(mergeItems([it('x', 'x', 50), it('y', 'y改過', 90)], [], { x: 50, y: 50 }).items.map(i => i.id), ['y'], '雲端刪：沒動的跟著刪、改過的保留');
     eq(mergeItems([], [it('p', 'p', 50), it('q', 'q改', 90)], { p: 50, q: 50 }).items.map(i => i.id), ['q'], '本機刪：雲端沒動的維持刪、改過的保留');
-    eq(mergeItems([it('a', 'a')], [it('b', 'b')], null).items.map(i => i.id), ['a', 'b'], '沒有基準：聯集');
+    eq(mergeItems([it('a', 'a')], [it('b', 'b')], null).items.map(i => i.id), ['b', 'a'], '沒有基準：聯集，雲端新增排最前面');
     eq(mergeItems([it('a', 'a', 10)], [it('a', 'a', 99)], { a: 10 }).stat, { added: 0, updated: 0, removed: 0 });
-    eq(mergeItems([it('b', 'b'), it('a', 'a')], [it('a', 'a'), it('b', 'b'), it('z', 'z')], { a: 1, b: 1 }).items.map(i => i.id), ['b', 'a', 'z'], '本機順序優先');
+    eq(mergeItems([it('b', 'b'), it('a', 'a')], [it('a', 'a'), it('b', 'b'), it('z', 'z')], { a: 1, b: 1 }).items.map(i => i.id), ['z', 'b', 'a'], '雲端新增排最前面，其餘維持本機順序');
   });
   const cloudSetup = (local, cloud, base) => {
     const st = { ts: 'tC', items: cloud, av: {} };
