@@ -42,8 +42,16 @@ self.addEventListener('fetch', e => {
     return; // 其他外部請求（GitHub API 等）不處理
   }
 
-  // 檢查更新（no-store）與手動重新載入（reload）不走快取，確保抓到最新版
-  if (req.cache === 'no-store' || req.cache === 'reload') return;
+  // 檢查更新（no-store）與手動重新載入（reload）：網路優先抓最新版，沒網路時退回快取（離線點重新整理不會變錯誤頁）
+  if (req.cache === 'no-store' || req.cache === 'reload') {
+    e.respondWith(
+      fetch(req).then(res => {
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+        return res;
+      }).catch(() => caches.match(req).then(r => r || caches.match('./index.html')))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(req).then(hit => {
       const net = fetch(req).then(res => {

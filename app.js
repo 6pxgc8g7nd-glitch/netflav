@@ -1210,7 +1210,9 @@ window.addEventListener('online', () => checkCloud(true));
 })();
 
 function refreshAndHome() {
-  clearSearch(); switchTab(0, true); window.scrollTo({ top: 0, behavior: 'smooth' });
+  // 點上方 Netflav 標誌 = 重新整理：清掉記住的頁籤/頁碼/捲動位置，重新載入後回到首頁最上方
+  try { sessionStorage.removeItem('NF_VIEW'); } catch (e) {}
+  location.reload();
 }
 ['codeInput', 'urlInput', 'imgInput'].forEach(id => { const el = $(id); el.addEventListener('input', () => checkDuplicate(el)); });
 
