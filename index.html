@@ -267,7 +267,13 @@ html[data-theme=light] #bootSplash{background:#fff}
 <div id="pageModal" class="fixed inset-0 hidden items-end justify-center z-[7000]" style="background:rgba(0,0,0,.45);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)" onclick="if(event.target===this)closePagePicker()">
   <div class="keep-dark glassy w-full" style="border-radius:28px 28px 0 0;padding:20px 16px calc(24px + var(--safe-bottom))">
     <p class="text-center text-sm font-bold">跳到第幾頁</p>
-    <div id="pageGrid" class="page-grid"></div>
+    <div class="page-wheel-wrap">
+      <div id="pageWheel" class="page-wheel"></div>
+    </div>
+    <div class="grid grid-cols-2 gap-3" style="margin-top:14px">
+      <button onclick="closePagePicker()" class="py-3 bg-zinc-800 rounded-lg text-xs font-bold text-zinc-300">取消</button>
+      <button onclick="confirmPagePicker()" class="py-3 bg-red-600 rounded-lg text-xs font-bold text-white">確定</button>
+    </div>
   </div>
 </div>
 <div id="confirmModal" class="keep-dark fixed inset-0 bg-black/95 z-[7500] hidden items-center justify-center p-8">

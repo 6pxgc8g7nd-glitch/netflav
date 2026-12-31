@@ -244,14 +244,28 @@ function renderPagination(total, cur, fn, containerId) {
   </div>`);
 }
 
-/* 點頁碼 → 跳頁選單 */
+/* 點頁碼 → 跳頁滾輪：上下滑動選頁，停在中間紅框的就是選到的頁，按確定跳過去 */
+let pagePickerState = null;
 function openPagePicker(total, cur, fn) {
-  $('pageGrid').innerHTML = Array.from({ length: total }, (_, i) => i + 1)
-    .map(p => `<button class="page-chip${p === cur ? ' active' : ''}" onclick="pickPage('${fn}',${p})">${p}</button>`).join('');
+  pagePickerState = { total, cur, fn, sel: cur };
+  const wheel = $('pageWheel');
+  wheel.innerHTML = Array.from({ length: total }, (_, i) => i + 1)
+    .map(p => `<div class="page-wheel-item${p === cur ? ' active' : ''}" data-page="${p}">${p}</div>`).join('');
   const m = $('pageModal'); m.classList.remove('hidden'); m.classList.add('flex');
-  const a = $('pageGrid').querySelector('.active'); if (a) a.scrollIntoView({ block: 'center' });
+  wheel.scrollTop = (cur - 1) * 44;
+  wheel.onscroll = () => {
+    const sel = Math.min(total, Math.max(1, Math.round(wheel.scrollTop / 44) + 1));
+    if (sel !== pagePickerState.sel) {
+      pagePickerState.sel = sel;
+      wheel.querySelectorAll('.page-wheel-item').forEach(el => el.classList.toggle('active', +el.dataset.page === sel));
+    }
+  };
+  wheel.querySelectorAll('.page-wheel-item').forEach(el => el.onclick = () => {
+    wheel.scrollTo({ top: (+el.dataset.page - 1) * 44, behavior: 'smooth' });
+  });
 }
 function closePagePicker() { const m = $('pageModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+function confirmPagePicker() { if (pagePickerState) pickPage(pagePickerState.fn, pagePickerState.sel); }
 function pickPage(fn, p) { closePagePicker(); window[fn](p); }
 
 function updateLayout(cols) {

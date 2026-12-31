@@ -199,9 +199,13 @@ html[data-theme=light] .tag-count{background:rgba(0,0,0,.08)}
 #page2{padding-bottom:calc(190px + var(--safe-bottom))}
 /* 設定頁：灰字一律改成近白（淺色模式為深色），按鈕未選中也看得清楚 */
 .drawer .text-zinc-400,.drawer .text-zinc-500,.drawer .text-zinc-600{color:var(--t200)}
-.page-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-height:46vh;overflow-y:auto;margin-top:14px}
-.page-chip{height:44px;border-radius:14px;background:var(--glass-bg);border:1px solid var(--glass-bd);font-weight:700;font-size:14px;color:var(--fg)}
-.page-chip.active{background:var(--nf-red);color:#fff;border-color:transparent}
+/* 跳頁滾輪：上下滑動選頁，中間紅框是目前選到的頁 */
+.page-wheel-wrap{position:relative;margin-top:14px}
+.page-wheel-wrap::before{content:'';position:absolute;left:0;right:0;top:88px;height:44px;border-radius:14px;background:var(--nf-red);opacity:.9;pointer-events:none}
+.page-wheel{height:220px;overflow-y:auto;scroll-snap-type:y mandatory;padding:88px 0;box-sizing:border-box;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.page-wheel::-webkit-scrollbar{display:none}
+.page-wheel-item{height:44px;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;font-weight:700;font-size:16px;color:var(--fg);opacity:.45;cursor:pointer}
+.page-wheel-item.active{opacity:1;color:#fff;font-size:19px}
 /* 重複女優提示 */
 .dup-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:0 0 1rem;padding:10px 14px;border-radius:16px;background:var(--glass-bg);border:1px solid var(--glass-bd);color:var(--fg);font-size:12px;font-weight:600;text-align:left;box-shadow:inset 0 1px 0 var(--glass-hi)}
 .dup-banner b{flex:none;color:var(--nf-red)}
