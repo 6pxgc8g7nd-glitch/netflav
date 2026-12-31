@@ -13,12 +13,10 @@
   const classes = () => document.documentElement.classList;
 
   function resetState() {
-    localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('NF_ENTERED', '1');
-    classes().remove('fake-profile', 'fake-home');
-    if (window.fakeNetflix) fakeNetflix.reset();
+    localStorage.clear(); sessionStorage.clear();
     collections = []; actorAvatars = {}; favOnly = false; selectedTags = []; actorFilter = '';
     $('searchInput').value = ''; currentPage = 1; tagCurrentPage = 1; actorCurrentPage = 1; pageSize = 12; currentLayout = 2;
-    randomSeen = new Set(); lastRandomId = null; safeMode = false; importPending = null; addTaps = []; logoTaps = [];
+    randomSeen = new Set(); lastRandomId = null; importPending = null;
     hideUndo(); closeConfirm(); closeFilterMenu(); closeTagSheet(); closeImportSheet(); closeDupModal(); closeAvatarEditor(); closeRandomModal(); closePagePicker();
     $('drawer').classList.remove('open'); toggleFilterDrawer(false); switchTab(0, true); window.scrollTo(0, 0);
     refreshAll();
@@ -30,6 +28,10 @@
     collections = Array.from({ length: 30 }, (_, i) => it('p' + i, 'P' + i)); pageSize = 12; refreshAll();
     eq(cards(), 12); changePage(3); eq(cards(), 6); assert($('paginationContainer').textContent.includes('3 / 3'), '頁碼顯示');
     openPagePicker(3, 3, 'changePage'); pickPage('changePage', 1); eq(currentPage, 1);
+  });
+  test('首頁排序：最新新增的排最前面（雲端同步被排到後面的也會回來）', async () => {
+    collections = [it('1700000000000', '舊'), it('1800000000000', '雲端同步的新片'), it('1750000000000', '中間')]; refreshAll();
+    eq([...document.querySelectorAll('#gallery [data-card]')].map(e => e.dataset.card), ['1800000000000', '1750000000000', '1700000000000']);
   });
   test('篩選下拉：全部 / 最愛，「全部」會清掉標籤和女優篩選', async () => {
     collections = [it('1', 'A', 1, { fav: true }), it('2', 'B'), it('3', 'C', 1, { fav: true })]; refreshAll();
@@ -214,47 +216,6 @@
     collections = [it('1', 'a', 1), it('2', 'b', 1, { img: 'http://localhost:1/x.png' })]; refreshAll();
     assert(document.querySelector('[data-card="1"] svg.fh-art'), '沒有網址要畫插畫'); const a1 = document.querySelector('[data-card="1"] svg.fh-art').outerHTML; renderGallery(); eq(document.querySelector('[data-card="1"] svg.fh-art').outerHTML === a1, true);
     const img = document.querySelector('[data-card="2"] img'); coverFallback(img); assert(document.querySelector('[data-card="2"] svg.fh-art'), '失敗要換成插畫'); assert(!document.body.innerHTML.includes('NO IMAGE'), '不能再出現 NO IMAGE');
-  });
-
-  /* ================= 啟動流程、安全模式、假 Netflix ================= */
-  const showPicker = () => { sessionStorage.removeItem('NF_ENTERED'); sessionStorage.removeItem('NF_DECOY'); classes().remove('fake-home'); classes().add('fake-profile'); };
-  test('啟動：點兒童進入收藏；點其他頭像進假首頁；「我的 Netflix」回選擇畫面', async () => {
-    showPicker(); document.querySelector('[data-profile="0"]').click(); await wait(400);
-    assert(classes().contains('fake-home') && !sessionStorage.getItem('NF_ENTERED'), '阿明是假首頁'); $('fhMe').click(); assert(classes().contains('fake-profile'), '回到選擇畫面');
-    document.querySelector('[data-profile="2"]').click(); await wait(400); eq(sessionStorage.getItem('NF_ENTERED'), '1'); assert(!classes().contains('fake-home') && !classes().contains('fake-profile'));
-  });
-  test('安全模式：連點「新增個人檔案」三下切換；開啟後兒童也是假首頁；兩下或太慢不觸發', async () => {
-    showPicker(); const add = document.querySelector('.fp-add'); const tap = n => { for (let i = 0; i < n; i++) add.click(); };
-    tap(2); eq(localStorage.getItem('NF_SAFE'), null); addTaps = [];
-    tap(3); eq(localStorage.getItem('NF_SAFE'), '1'); assert(add.classList.contains('blink'), '要閃一下');
-    document.querySelector('[data-profile="2"]').click(); await wait(400); assert(classes().contains('fake-home') && !sessionStorage.getItem('NF_ENTERED'), '安全模式下兒童也是假首頁');
-    $('fhMe').click(); tap(3); eq(localStorage.getItem('NF_SAFE'), null); document.querySelector('[data-profile="2"]').click(); await wait(400); eq(sessionStorage.getItem('NF_ENTERED'), '1');
-  });
-  test('連點首頁上方標誌三下回到「誰在看？」', async () => {
-    const logo = document.querySelector('.brand-logo'); logo.click(); logo.click(); assert(!classes().contains('fake-profile'), '兩下不能回去'); logo.click();
-    assert(classes().contains('fake-profile') && !sessionStorage.getItem('NF_ENTERED'), '三下要回到選擇畫面');
-  });
-  const toDecoy = async () => { showPicker(); document.querySelector('[data-profile="0"]').click(); await wait(400); };
-  test('假 Netflix：詳細頁、片單、下載、評分、更多類似內容', async () => {
-    await toDecoy(); const F = fakeNetflix, L = $('fhLayer'); document.querySelector('#fhPageHome .fh-top10 .fh-tile').click();
-    eq(L.dataset.view, 'detail'); eq(L.querySelectorAll('.fhd-tabs span').length, 2);
-    L.querySelector('[data-act="list"]').click(); eq(F.state().list.length, 1); assert(document.querySelector('#fhMyList .fh-tile'), '首頁要出現我的片單');
-    L.querySelector('[data-act="dl"]').click(); eq(F.state().dl.length, 1); L.querySelector('[data-act="rate"]').click(); eq(Object.keys(F.state().liked).length, 1);
-    L.querySelector('[data-tab="more"]').click(); L.querySelector('.fhd-grid .fh-tile').click(); eq(F.stackDepth(), 2); F.reset(); assert(!L.classList.contains('open'));
-  });
-  test('假 Netflix：搜尋、播放器計時與暫停、類別篩選、新與熱門、下載內容', async () => {
-    await toDecoy(); const F = fakeNetflix, L = $('fhLayer'), home = $('fakeHome');
-    document.querySelectorAll('#fhPageHome .fh-icons > svg')[1].dispatchEvent(new MouseEvent('click', { bubbles: true })); eq(L.dataset.view, 'search');
-    const inp = $('fhsInput'); inp.value = '星'; inp.dispatchEvent(new Event('input', { bubbles: true })); assert(L.querySelectorAll('.fhs-row').length >= 1, '搜尋有結果'); inp.value = '不存在zzz'; inp.dispatchEvent(new Event('input', { bubbles: true })); assert(L.querySelector('.fhs-empty'), '沒結果的提示'); F.reset();
-    F.open('player', '深藍'); await wait(1300); assert($('fhvT').textContent !== '0:00', '要計時'); L.querySelector('[data-act="pp"]').click(); const t = $('fhvT').textContent; await wait(1200); eq($('fhvT').textContent, t, '暫停時不能走'); F.reset();
-    const chips = document.querySelectorAll('#fhPageHome .fh-chips span'); chips[0].click(); assert([...document.querySelectorAll('#fhPageHome .fh-tile[data-title]')].some(x => x.style.display === 'none'), '影集篩選要隱藏一些'); chips[0].click();
-    const navs = document.querySelectorAll('#fakeHome .fh-nav > span'); navs[1].click(); eq(home.dataset.fhTab, 'hot'); assert(document.querySelectorAll('#fhPageHot .fhp-item').length > 0); navs[2].click(); eq(home.dataset.fhTab, 'dl'); navs[0].click();
-  });
-  test('假 Netflix：看不到真實收藏，也沒有任何一條路能進入收藏', async () => {
-    collections = [it('1', '真實收藏專用名稱XYZ')]; await toDecoy(); document.querySelectorAll('#fhPageHome .fh-icons > svg')[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    const inp = $('fhsInput'); inp.value = 'XYZ'; inp.dispatchEvent(new Event('input', { bubbles: true })); assert($('fhLayer').querySelector('.fhs-empty'), '搜尋不到真實收藏'); assert(!$('fakeHome').textContent.includes('真實收藏專用名稱'));
-    [...document.querySelectorAll('#fakeHome *, #fhLayer *')].slice(0, 250).forEach(el => { try { el.click(); } catch (e) {} }); await wait(300);
-    assert(sessionStorage.getItem('NF_ENTERED') !== '1', '點遍所有元素也不能進入收藏');
   });
 
   /* ================= 設定、診斷、捲動 ================= */

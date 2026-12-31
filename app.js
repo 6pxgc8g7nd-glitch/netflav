@@ -149,9 +149,11 @@ function renderGallery() {
   const q = $('searchInput').value.trim().toLowerCase();
   const am = aliasMap();
   const avSig = canonAv(actorAvatars);
+  const addedAt = i => { const n = Number(i.id); return n > 0 ? n : (Number(i.m) || 0); };
   const filtered = collections.filter(i =>
     (!favOnly || i.fav) && matchTags(i) && (!actorFilter || canonActors(i, am).includes(actorFilter)) &&
-    (!q || searchHay(i, am, avSig).includes(q)));
+    (!q || searchHay(i, am, avSig).includes(q)))
+    .sort((a, b) => addedAt(b) - addedAt(a)); // 最新新增的排最前面（雲端同步/匯入進來的也一樣）
   renderFilterRow();
   $('itemCount').innerText = `${filtered.length} ITEMS`;
 
@@ -1343,8 +1345,10 @@ async function checkUpdate(manual) {
   lastUpdateCheck = Date.now();
   try {
     const id = await fetchBuildId(); buildCheckedAt = Date.now();
-    if (!buildId) buildId = id;                      // 啟動後第一次：記下目前版本
-    else if (id !== buildId) { showUpdateBar(); return; }
+    let known = ''; try { known = localStorage.getItem('NF_BUILD_ID') || ''; } catch (e) {}
+    if (!buildId) buildId = known || id;              // 上次開啟記下的版本（沒有就用這次抓到的）
+    if (id !== buildId) { showUpdateBar(); return; }
+    try { localStorage.setItem('NF_BUILD_ID', id); } catch (e) {}
     if (manual) showToast('目前已是最新版');
   } catch (e) { if (manual) showToast('檢查更新失敗'); }
   renderDiag();
@@ -1352,6 +1356,7 @@ async function checkUpdate(manual) {
 function showUpdateBar() { $('updateBar').classList.add('show'); renderDiag(); }
 function dismissUpdate() { $('updateBar').classList.remove('show'); }
 async function applyUpdate() {
+  try { const id = await fetchBuildId(); localStorage.setItem('NF_BUILD_ID', id); } catch (e) {}
   try {
     const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration(); if (reg) await reg.update();
     const keys = await caches.keys(); await Promise.all(keys.filter(k => k.startsWith('netflav-v')).map(k => caches.delete(k))); // 只清頁面快取，封面快取留著
