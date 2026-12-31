@@ -1215,9 +1215,14 @@ window.addEventListener('online', () => checkCloud(true));
 })();
 
 function refreshAndHome() {
-  // 點上方 Netflav 標誌 = 重新整理：清掉記住的頁籤/頁碼/捲動位置，重新載入後回到首頁最上方
-  try { sessionStorage.removeItem('NF_VIEW'); } catch (e) {}
-  location.reload();
+  // 點上方 Netflav 標誌 = 回到首頁：切回首頁籤、回第一頁最上方、清掉搜尋，並順便檢查雲端有沒有新同步
+  const si = $('searchInput'); if (si) si.value = '';
+  currentPage = 1;
+  toggleFilterDrawer(false);
+  renderGallery();
+  switchTab(0, true);
+  window.scrollTo(0, 0);
+  checkCloud(true);
 }
 ['codeInput', 'urlInput', 'imgInput'].forEach(id => { const el = $(id); el.addEventListener('input', () => checkDuplicate(el)); });
 
