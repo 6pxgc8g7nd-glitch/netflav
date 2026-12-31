@@ -1007,6 +1007,7 @@ async function gh(path, opts = {}) {
   if (!r.ok) {
     const e = new Error('HTTP ' + r.status); e.status = r.status;
     e.scopes = r.headers.get('x-oauth-scopes') || '';
+    e.reset = Number(r.headers.get('x-ratelimit-reset')) * 1000 || 0;
     try { e.msg = (await r.json()).message || ''; } catch (err) { e.msg = ''; }
     throw e;
   }
@@ -1014,7 +1015,11 @@ async function gh(path, opts = {}) {
 }
 function ghErrMsg(e) {
   if (e && e.status === 401) return '權杖無效或已過期';
-  if (e && e.status === 403 && /rate limit/i.test(e.msg || '')) return 'GitHub 請求太頻繁被暫時擋下，等一小時再試';
+  if (e && e.status === 403 && /rate limit/i.test(e.msg || '')) {
+    const until = e.reset && e.reset > Date.now() ? e.reset : Date.now() + 15 * 60 * 1000;
+    lsSet('NF_GH_COOLDOWN', String(until));
+    return 'GitHub 請求太頻繁被暫時擋下，' + new Date(until).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false }) + ' 後自動恢復';
+  }
   if (e && (e.status === 403 || e.status === 404)) {
     // 把 GitHub 回的真正原因和權杖實際權限顯示出來，才知道是沒勾 gist、帳號不同還是其他問題
     return `權杖權限不足（HTTP ${e.status}${e.msg ? '：' + e.msg : ''}${e.scopes ? '；權杖權限：' + e.scopes : '；權杖沒有任何權限'}）`;
@@ -1121,6 +1126,7 @@ function mergeNote(stat) {
 }
 
 async function runBackup(forceId, overwrite, manual) {
+  if (!manual && Date.now() < Number(lsGet('NF_GH_COOLDOWN') || 0)) return false;
   if (!lsGet(K_TOKEN)) return false;
   if (backupBusy) { backupPending = true; return false; }
   backupBusy = true;
@@ -1235,9 +1241,10 @@ function removeToken() {
 /* 開啟 app / 回到前景時，比對雲端是否有另一台裝置的較新備份 */
 let lastCloudCheck = 0, cloudChecking = false;
 const sameContent = c => canon(c.items) === canon(collections) && (c.avatars === null || canonAv(c.avatars) === canonAv(actorAvatars));
-const canon = arr => JSON.stringify(arr.map(i => [i.id, i.name, i.actor || '', i.code || '', i.url || '', i.img || '', (i.tags || []).join('\u0001'), i.fav ? 1 : 0]));
+const canon = arr => JSON.stringify([...arr].sort((a, b) => String(a.id) < String(b.id) ? -1 : 1).map(i => [i.id, i.name, i.actor || '', i.code || '', i.url || '', i.img || '', (i.tags || []).join('\u0001'), i.fav ? 1 : 0])); // 排序不影響比對，避免兩台裝置因順序不同互相寫回
 async function checkCloud(force) {
   const id = lsGet(K_ID);
+  if (Date.now() < Number(lsGet('NF_GH_COOLDOWN') || 0)) return; // 被 GitHub 限流中：先不發請求，免得越擋越久
   if (!lsGet(K_TOKEN) || !id || cloudChecking || backupBusy || backupTimer || navigator.onLine === false) return;
   if ($('drawer').classList.contains('open')) return; // 正在編輯：等關閉後再檢查
   if (!force && Date.now() - lastCloudCheck < 60000) return;
