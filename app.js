@@ -1439,12 +1439,17 @@ $('brokenList').addEventListener('click', e => {
   else if (ed) { const id = ed.dataset.bkEdit; closeBrokenModal(); openDrawer(id); }
 });
 
-window.onload = () => {
+/* 不等 window.onload（封面圖等資源全載完才觸發）：DOM 好了就先渲染，開啟快很多 */
+function initApp() {
   updateAppearanceUI();
   updateLayout(currentLayout);
   updatePageSize(pageSize);
   handleHash();
   updateCloudUI();
   restoreView();
+  const boot = $('bootSplash');
+  if (boot) { boot.classList.add('done'); setTimeout(() => boot.remove(), 350); }
   setTimeout(() => checkCloud(true), 2500);
-};
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
+else initApp();

@@ -54,8 +54,20 @@ function applyGlass() {
 function setGlass(v) { try { localStorage.setItem('NF_GLASS', v); } catch (e) {} applyGlass(); }
 applyGlass();
 </script>
+<style>
+/* 載入畫面：內嵌在 HTML 裡，styles.css / app.js 還沒到就先顯示，不會全黑 */
+html{background:#141414}html[data-theme=light]{background:#fff}
+#bootSplash{position:fixed;inset:0;z-index:9900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#141414;transition:opacity .3s}
+html[data-theme=light] #bootSplash{background:#fff}
+#bootSplash.done{opacity:0;pointer-events:none}
+#bootSplash .boot-logo{color:var(--nf-red,#E50914);font:900 34px -apple-system,BlinkMacSystemFont,'PingFang TC',sans-serif;letter-spacing:-1px;text-transform:uppercase}
+#bootSplash .boot-spin{width:26px;height:26px;border-radius:50%;border:3px solid rgba(128,128,128,.35);border-top-color:var(--nf-red,#E50914);animation:bootSpin .8s linear infinite}
+@keyframes bootSpin{to{transform:rotate(360deg)}}
+</style>
 </head>
 <body>
+<div id="bootSplash" aria-hidden="true"><div class="boot-logo">Netflav</div><div class="boot-spin"></div></div>
+<script>setTimeout(function(){var b=document.getElementById('bootSplash');if(b)b.remove();},10000);</script>
 
 <div class="fab-btn" id="fabBtn" onclick="openRandomRecommendation()" title="隨機推薦">
   <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"></rect><circle cx="8.5" cy="8.5" r=".6"></circle><circle cx="15.5" cy="8.5" r=".6"></circle><circle cx="12" cy="12" r=".6"></circle><circle cx="8.5" cy="15.5" r=".6"></circle><circle cx="15.5" cy="15.5" r=".6"></circle></svg>

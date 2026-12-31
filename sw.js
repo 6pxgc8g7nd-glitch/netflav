@@ -1,7 +1,7 @@
 /* Netflav 離線快取
-   1) 頁面：網路優先（更新會立刻生效），沒網路時改用快取
+   1) 頁面：快取優先立刻開啟，背景抓新版更新快取（有新版時 app 會跳「立即更新」提示）；檢查更新的 no-store 請求直接走網路
    2) 封面圖：存起來的封面直接讀手機，不用等網路（沒網路也能看）；也可從設定「預先下載封面」 */
-const CACHE = 'netflav-v5';
+const CACHE = 'netflav-v6';
 const IMG_CACHE = 'netflav-img-v1';
 const MAX_IMG = 500; // 封面快取最多張數，超過會刪掉最舊的
 
@@ -42,11 +42,17 @@ self.addEventListener('fetch', e => {
     return; // 其他外部請求（GitHub API 等）不處理
   }
 
+  // 檢查更新（no-store）與手動重新載入（reload）不走快取，確保抓到最新版
+  if (req.cache === 'no-store' || req.cache === 'reload') return;
   e.respondWith(
-    fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
-      return res;
-    }).catch(() => caches.match(req).then(r => r || caches.match('./index.html')))
+    caches.match(req).then(hit => {
+      const net = fetch(req).then(res => {
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+        return res;
+      });
+      if (hit) { e.waitUntil(net.catch(() => {})); return hit; } // 先開快取版，背景更新
+      return net.catch(() => caches.match('./index.html'));
+    })
   );
 });
 
