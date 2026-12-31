@@ -98,6 +98,11 @@
     applyTags(); eq(cards(), 1);
   });
 
+  test('自動封面：從網頁 HTML 抓 og:image 與標題', async () => {
+    eq(parseMetaImage('<meta property="og:image" content="https://x/a.jpg"><meta property="og:title" content="片名">', 'https://x/v'), { img: 'https://x/a.jpg', title: '片名' });
+    eq(parseMetaImage('<meta content="/b.png" name="twitter:image"><title>標題</title>', 'https://x/v/1'), { img: 'https://x/b.png', title: '標題' });
+    eq(parseMetaImage('<p>沒有</p>', 'https://x/'), { img: '', title: '' });
+  });
   /* ================= 匯入 / 合併 ================= */
   const imp = async obj => { importData({ target: { files: [new File([JSON.stringify(obj)], 'x.json')], value: '' } }); await wait(300); };
   test('匯入：合併只加新的、重複的略過（id / 番號 / 連結），並可復原', async () => {

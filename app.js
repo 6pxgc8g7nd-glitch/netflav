@@ -926,6 +926,54 @@ function setFields(d) {
   $('imgInput').value = d.img || '';
   const dup = ['codeInput', 'urlInput', 'imgInput'].map(id => checkDuplicate($(id))).some(Boolean);
   if (dup) showToast("這部可能已經加過了");
+  if (d.url && !d.img) autoFillCover(d.url);
+}
+
+/* 自動帶入封面：貼上影片網址後，抓該頁的 og:image（分享預覽圖）填進封面欄位，標題空白時也順便帶入。
+   瀏覽器不能直接跨站讀別人的網頁，所以透過公開的代抓服務（microlink / allorigins）取得頁面資訊 */
+let coverFetchToken = 0;
+function parseMetaImage(html, base) {
+  const pick = re => { const m = html.match(re); return m ? m[1].replace(/&amp;/g, '&') : ''; };
+  const img = pick(/<meta[^>]+(?:property|name)=["']og:image(?::url)?["'][^>]+content=["']([^"']+)["']/i)
+    || pick(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']og:image(?::url)?["']/i)
+    || pick(/<meta[^>]+(?:property|name)=["']twitter:image["'][^>]+content=["']([^"']+)["']/i)
+    || pick(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']twitter:image["']/i);
+  const title = pick(/<meta[^>]+(?:property|name)=["']og:title["'][^>]+content=["']([^"']+)["']/i)
+    || pick(/<title[^>]*>([^<]+)<\/title>/i);
+  let abs = '';
+  if (img) { try { abs = new URL(img, base).href; } catch (e) { abs = img; } }
+  return { img: abs, title: title.trim() };
+}
+async function fetchPageMeta(url) {
+  // 1) microlink：直接回傳解析好的封面與標題
+  try {
+    const r = await fetch('https://api.microlink.io/?url=' + encodeURIComponent(url));
+    if (r.ok) {
+      const j = await r.json(), d = j && j.data;
+      if (d && d.image && d.image.url) return { img: d.image.url, title: (d.title || '').trim() };
+    }
+  } catch (e) {}
+  // 2) allorigins：抓回整頁 HTML，自己找 og:image
+  const r2 = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(url));
+  if (!r2.ok) throw new Error('fetch failed');
+  return parseMetaImage(await r2.text(), url);
+}
+async function autoFillCover(url) {
+  url = String(url || '').trim();
+  if (!/^https?:\/\//i.test(url) || $('imgInput').value.trim()) return; // 已有封面就不覆蓋
+  const token = ++coverFetchToken;
+  showToast('抓取封面中…');
+  try {
+    const meta = await fetchPageMeta(url);
+    if (token !== coverFetchToken || $('urlInput').value.trim() !== url) return; // 網址已改，丟掉舊結果
+    if (meta.img && !$('imgInput').value.trim()) {
+      $('imgInput').value = meta.img; checkDuplicate($('imgInput'));
+      if (meta.title && !$('nameInput').value.trim()) $('nameInput').value = meta.title;
+      showToast('已自動帶入封面');
+    } else showToast('這個網址抓不到封面，請手動貼上');
+  } catch (e) {
+    if (token === coverFetchToken) showToast('抓不到封面，請手動貼上');
+  }
 }
 async function pasteFromClipboard() {
   try {
@@ -1238,6 +1286,8 @@ function refreshAndHome() {
   checkCloud(true);
 }
 ['codeInput', 'urlInput', 'imgInput'].forEach(id => { const el = $(id); el.addEventListener('input', () => checkDuplicate(el)); });
+$('urlInput').addEventListener('change', e => autoFillCover(e.target.value));
+$('urlInput').addEventListener('paste', e => setTimeout(() => autoFillCover(e.target.value), 50));
 
 /* 離線與封面快取（需要同資料夾的 sw.js，並以 http(s) 開啟） */
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
