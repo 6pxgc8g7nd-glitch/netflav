@@ -215,7 +215,12 @@
   test('封面：沒有網址和載入失敗都改畫原創插畫，同一部固定同一張', async () => {
     collections = [it('1', 'a', 1), it('2', 'b', 1, { img: 'http://localhost:1/x.png' })]; refreshAll();
     assert(document.querySelector('[data-card="1"] svg.fh-art'), '沒有網址要畫插畫'); const a1 = document.querySelector('[data-card="1"] svg.fh-art').outerHTML; renderGallery(); eq(document.querySelector('[data-card="1"] svg.fh-art').outerHTML === a1, true);
-    const img = document.querySelector('[data-card="2"] img'); coverFallback(img); assert(document.querySelector('[data-card="2"] svg.fh-art'), '失敗要換成插畫'); assert(!document.body.innerHTML.includes('NO IMAGE'), '不能再出現 NO IMAGE');
+    const img = document.querySelector('[data-card="2"] img'); coverFallback(img);
+    assert(document.querySelector('[data-card="2"] img').src.startsWith('https://localhost:1/'), 'http 封面先改 https 重試');
+    coverFallback(document.querySelector('[data-card="2"] img'));
+    assert(document.querySelector('[data-card="2"] img').src.includes('_r='), '再失敗要避開快取重試一次');
+    coverFallback(document.querySelector('[data-card="2"] img'));
+    assert(document.querySelector('[data-card="2"] svg.fh-art'), '都失敗才換成插畫'); assert(!document.body.innerHTML.includes('NO IMAGE'), '不能再出現 NO IMAGE');
   });
 
   /* ================= 設定、診斷、捲動 ================= */

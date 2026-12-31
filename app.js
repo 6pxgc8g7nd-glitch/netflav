@@ -112,7 +112,18 @@ function coverHtml(item, lazy) {
   if (!item.img) return fakeArt(seed % 10, seed);
   return `<img src="${esc(item.img)}" data-seed="${seed}" ${lazy ? 'loading="lazy" decoding="async" ' : ''}referrerpolicy="no-referrer" onerror="coverFallback(this)">`;
 }
-function coverFallback(img) { const seed = +img.dataset.seed || 1; img.outerHTML = fakeArt(seed % 10, seed); }
+function coverFallback(img) {
+  // 載入失敗先自動重試：http 改 https（https 頁面會擋 http 圖片）、加參數避開可能存壞的離線快取；都失敗才換插畫
+  const src = img.getAttribute('src') || '';
+  if (/^http:\/\//i.test(src)) { img.src = src.replace(/^http:/i, 'https:'); return; }
+  if (!img.dataset.retried && /^https?:\/\//i.test(src)) {
+    img.dataset.retried = '1';
+    const [base, frag] = src.split('#');
+    img.src = base + (base.includes('?') ? '&' : '?') + '_r=' + Date.now() + (frag ? '#' + frag : '');
+    return;
+  }
+  const seed = +img.dataset.seed || 1; img.outerHTML = fakeArt(seed % 10, seed);
+}
 function cardHtml(item) {
   return `<div class="poster-card" data-card="${esc(item.id)}">
       ${coverHtml(item, true)}
