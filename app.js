@@ -691,7 +691,7 @@ function saveView() {
 }
 function restoreView() {
   let v = null; try { v = JSON.parse(sessionStorage.getItem('NF_VIEW')); } catch (e) {}
-  if (!v || sessionStorage.getItem('NF_ENTERED') !== '1') return;
+  if (!v) return;
   const num = x => (Number.isInteger(x) && x >= 1 ? x : 1);
   currentPage = num(v.pages && v.pages[0]); tagCurrentPage = num(v.pages && v.pages[1]); actorCurrentPage = num(v.pages && v.pages[2]);
   renderGallery(); staleTabs[1] = staleTabs[2] = true;
@@ -1209,10 +1209,7 @@ window.addEventListener('online', () => checkCloud(true));
   t.addEventListener('contextmenu', e => e.preventDefault());
 })();
 
-let logoTaps = [];
 function refreshAndHome() {
-  const now = Date.now(); logoTaps = logoTaps.filter(t => now - t < 700); logoTaps.push(now);
-  if (logoTaps.length >= 3) { logoTaps = []; showProfiles(); return; } // 快速連點標誌三下 → 回到「誰在看？」
   clearSearch(); switchTab(0, true); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 ['codeInput', 'urlInput', 'imgInput'].forEach(id => { const el = $(id); el.addEventListener('input', () => checkDuplicate(el)); });
@@ -1248,7 +1245,7 @@ function precacheCovers() {
 window.addEventListener('resize', updateContainerHeight);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateContainerHeight);
 
-/* 啟動畫面的假封面：全部由程式即時畫出的原創插圖（城市夜景、山脈、燈塔、森林、沙漠、霓虹、星球、雨夜、幾何、雪松）。
+/* 沒有封面時用的原創插圖（原啟動畫面的假封面，封面備援還在用）：全部由程式即時畫出（城市夜景、山脈、燈塔、森林、沙漠、霓虹、星球、雨夜、幾何、雪松）。
    同一個編號永遠畫出同一張，不使用任何現成圖片或角色 */
 const artRng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 function fakeArt(kind, seed) {
@@ -1329,73 +1326,11 @@ function fakeArt(kind, seed) {
   }
   return `<svg class="fh-art" viewBox="0 0 100 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${d}</defs>${b}</svg>`;
 }
-document.querySelectorAll('#fakeHome [data-art]').forEach(el => {
-  const n = +el.dataset.art;
-  el.insertAdjacentHTML('afterbegin', fakeArt(n === 0 ? 0 : (n * 7) % 10, n));
-});
-
-/* 啟動畫面第一步：選個人檔案。頭像都是原創的簡單插畫（貓、熊、機器人） */
-const PROFILE_ART = [
-  '<rect width="100" height="100" fill="#f0a030"/><polygon points="22,42 26,12 44,28" fill="#2b1d12"/><polygon points="78,42 74,12 56,28" fill="#2b1d12"/><polygon points="26,36 28,20 38,29" fill="#f08aa0"/><polygon points="74,36 72,20 62,29" fill="#f08aa0"/><ellipse cx="50" cy="58" rx="31" ry="28" fill="#2b1d12"/><circle cx="39" cy="53" r="4.8" fill="#ffd36a"/><circle cx="61" cy="53" r="4.8" fill="#ffd36a"/><polygon points="46,63 54,63 50,68" fill="#f08aa0"/><path d="M50 68 q-5 6 -10 3 M50 68 q5 6 10 3" stroke="#ffd36a" fill="none" stroke-width="1.8" stroke-linecap="round"/><path d="M30 62 L13 59 M30 67 L13 69 M70 62 L87 59 M70 67 L87 69" stroke="#ffd36a" stroke-width="1.4" stroke-linecap="round"/>',
-  '<rect width="100" height="100" fill="#3b8fd9"/><circle cx="25" cy="30" r="12" fill="#6b4a2f"/><circle cx="75" cy="30" r="12" fill="#6b4a2f"/><circle cx="25" cy="30" r="5.5" fill="#d9a66b"/><circle cx="75" cy="30" r="5.5" fill="#d9a66b"/><circle cx="50" cy="57" r="31" fill="#8a5e3b"/><ellipse cx="50" cy="68" rx="14" ry="11" fill="#e8c9a0"/><ellipse cx="50" cy="63" rx="4.6" ry="3.4" fill="#2b1d12"/><circle cx="38" cy="50" r="3.8" fill="#1b120c"/><circle cx="62" cy="50" r="3.8" fill="#1b120c"/><path d="M50 66 v4 M50 70 q-5 5 -9 2 M50 70 q5 5 9 2" stroke="#2b1d12" fill="none" stroke-width="1.6" stroke-linecap="round"/>',
-  '<rect width="100" height="100" fill="#20b2a0"/><line x1="50" y1="14" x2="50" y2="27" stroke="#dfe7ee" stroke-width="3"/><circle cx="50" cy="12" r="5" fill="#ffd23f"/><rect x="21" y="27" width="58" height="52" rx="11" fill="#dfe7ee"/><rect x="13" y="45" width="8" height="18" rx="3" fill="#9fb0bf"/><rect x="79" y="45" width="8" height="18" rx="3" fill="#9fb0bf"/><rect x="33" y="43" width="12" height="13" rx="3" fill="#1b2a38"/><rect x="55" y="43" width="12" height="13" rx="3" fill="#1b2a38"/><rect x="38" y="65" width="24" height="6" rx="3" fill="#1b2a38"/><circle cx="29" cy="62" r="3.2" fill="#f4a3b5"/><circle cx="71" cy="62" r="3.2" fill="#f4a3b5"/>'
-];
-const profSvg = i => `<svg viewBox="0 0 100 100" aria-hidden="true">${PROFILE_ART[i]}</svg>`;
-document.querySelectorAll('#fakeProfile [data-profile]').forEach(b => { b.querySelector('.fp-av').innerHTML = profSvg(+b.dataset.profile); });
-const KIDS = 2; // 「兒童」是進入收藏的那個頭像，其他頭像只會看到模擬的 Netflix 首頁
-function applyProfile(i) { const a = document.querySelector('.fh-nav .fh-av'); if (a) a.innerHTML = profSvg(i); }
-/* 安全模式：在「誰在看？」連點「新增個人檔案」三下開啟 / 關閉。開啟後連「兒童」也只會看到模擬的 Netflix 首頁，
-   再連點三下恢復正常。故意不顯示任何文字，只有輕微震動（iOS 不支援）和按鈕閃一下；狀態存在手機上，重開 app 仍然有效 */
-let safeMode = (() => { try { return localStorage.getItem('NF_SAFE') === '1'; } catch (e) { return false; } })();
-let addTaps = [];
-function toggleSafeMode() {
-  safeMode = !safeMode;
-  try { safeMode ? localStorage.setItem('NF_SAFE', '1') : localStorage.removeItem('NF_SAFE'); } catch (e) {}
-  if (navigator.vibrate) navigator.vibrate(safeMode ? [20, 40, 20] : 20);
-  const a = document.querySelector('.fp-add'); a.classList.remove('blink'); void a.offsetWidth; a.classList.add('blink');
-}
-document.querySelector('.fp-add').addEventListener('click', () => {
-  const now = Date.now(); addTaps = addTaps.filter(t => now - t < 900); addTaps.push(now);
-  if (addTaps.length >= 3) { addTaps = []; toggleSafeMode(); }
-});
-function pickProfile(i) {
-  const el = $('fakeProfile'), root = document.documentElement, toApp = i === KIDS && !safeMode;
-  if (!toApp) { // 先把 Netflix 首頁墊在淡出的選擇畫面後面，不然淡出時會露出底下的收藏
-    applyProfile(i);
-    try { sessionStorage.setItem('NF_DECOY', '1'); sessionStorage.setItem('NF_PROFILE', String(i)); } catch (e) {}
-    $('fakeHome').scrollTop = 0;
-    root.classList.add('fake-home');
-  }
-  el.classList.add('out');
-  setTimeout(() => {
-    if (toApp) { el.classList.remove('out'); enterApp(); return; }
-    root.classList.remove('fake-profile');
-    el.classList.remove('out');
-  }, 230);
-}
-function showProfiles() { // 回到「誰在看？」（重新載入也維持在這個畫面，直到再選一次頭像）
-  try { sessionStorage.removeItem('NF_DECOY'); sessionStorage.removeItem('NF_ENTERED'); } catch (e) {}
-  document.documentElement.classList.remove('fake-home');
-  document.documentElement.classList.add('fake-profile');
-  window.scrollTo(0, 0);
-}
-const backToProfiles = showProfiles; // 在假的首頁點「我的 Netflix」也是回到這裡
-document.querySelectorAll('#fakeProfile [data-profile]').forEach(b => b.addEventListener('click', () => pickProfile(+b.dataset.profile)));
-$('fhMe').addEventListener('click', backToProfiles);
-(() => { let i = 0; try { i = parseInt(sessionStorage.getItem('NF_PROFILE')); } catch (e) {} applyProfile(i >= 0 && i < PROFILE_ART.length ? i : 0); })();
-
-/* 啟動畫面：開 app 先顯示「誰在看？」，點頭像就進入（名字和頭像都是裝飾，不會用到你的資料） */
-function enterApp() {
-  document.documentElement.classList.remove('fake-profile', 'fake-home');
-  try { sessionStorage.setItem('NF_ENTERED', '1'); sessionStorage.removeItem('NF_DECOY'); } catch (e) {}
-  switchTab(0, true); window.scrollTo(0, 0);
-}
-
 /* 新版本提示：偵測網站檔案（index.html / styles.css / app.js）有沒有更新，有的話跳出「立即更新」 */
 let buildId = '', buildCheckedAt = 0, lastUpdateCheck = 0;
 const fnvHex = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16).padStart(8, '0'); };
 async function fetchBuildId() {
-  const texts = await Promise.all(['index.html', 'styles.css', 'app.js', 'fake.js'].map(f => fetch(f, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })));
+  const texts = await Promise.all(['index.html', 'styles.css', 'app.js'].map(f => fetch(f, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })));
   return fnvHex(texts.join('\u0000'));
 }
 async function checkUpdate(manual) {
